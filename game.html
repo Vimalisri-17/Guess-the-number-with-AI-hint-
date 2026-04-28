@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Proximity Guessing Game</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100-vh;
+            margin: 0;
+        }
+
+        .game-container {
+            background: rgb(246, 243, 217);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .ai-badge {
+            font-size: 0.8rem;
+            background: var(--primary);
+            color: rgb(232, 237, 239);
+            padding: 2px 8px;
+            border-radius: 12px;
+            vertical-align: middle;
+        }
+
+        .input-group {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        input[type="number"] {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            width: 80px;
+            font-size: 1.1rem;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .feedback-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 5px; }
+        .hint-text { color: #64748b; margin: 2px 0; }
+        
+        .stats {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .reset-btn { background: #ef4444; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="game-container" role="main">
+        <header>
+            <h1>Number Quest <span class="ai-badge">AI Hints</span></h1>
+            <p id="description">I am thinking of a number between 1 and 100. Can you find it in 10 attempts?</p>
+        </header>
+
+        <section class="input-section">
+            <div class="input-group">
+                <input type="number" id="guessField" min="1" max="100" placeholder="50">
+                <button id="checkBtn" type="button">Check Guess</button>
+            </div>
+        </section>
+
+        <section class="feedback-section" aria-live="polite" role="status">
+            <p id="mainFeedback" class="feedback-text"></p>
+            <p id="proximityHint" class="hint-text"></p>
+            <p id="directionalHint" class="hint-text"></p>
+            <div class="stats">
+                <p>Attempts Remaining: <span id="remainingTurns">10</span></p>
+                <p>History: <span id="guessHistory"></span></p>
+            </div>
+        </section>
+
+        <div id="resetArea"></div>
+    </div>
+
+    <script>
+        // Game Logic
+        let randomNumber = Math.floor(Math.random() * 100) + 1;
+        let attempts = 10;
+        let history = [];
+
+        const checkBtn = document.getElementById('checkBtn');
+        const guessField = document.getElementById('guessField');
+        const mainFeedback = document.getElementById('mainFeedback');
+        const proximityHint = document.getElementById('proximityHint');
+        const directionalHint = document.getElementById('directionalHint');
+        const remainingTurns = document.getElementById('remainingTurns');
+        const guessHistory = document.getElementById('guessHistory');
+        const resetArea = document.getElementById('resetArea');
+
+        function checkGuess() {
+            const userGuess = Number(guessField.value);
+            
+            if (!userGuess || userGuess < 1 || userGuess > 100) {
+                mainFeedback.textContent = "Please enter a valid number (1-100).";
+                return;
+            }
+
+            attempts--;
+            history.push(userGuess);
+            
+            remainingTurns.textContent = attempts;
+            guessHistory.textContent = history.join(', ');
+
+            if (userGuess === randomNumber) {
+                endGame("Correct! You're a genius!", "#22c55e");
+            } else if (attempts === 0) {
+                endGame(`Game Over! The number was ${randomNumber}.`, "#ef4444");
+            } else {
+                // Proximity Logic (The "AI" part)
+                const diff = Math.abs(userGuess - randomNumber);
+                mainFeedback.textContent = "Wrong guess!";
+                
+                if (diff <= 5) {
+                    proximityHint.textContent = "🔥 You're boiling hot!";
+                } else if (diff <= 15) {
+                    proximityHint.textContent = "☀️ You're getting warm!";
+                } else {
+                    proximityHint.textContent = "❄️ You're freezing cold.";
+                }
+
+                directionalHint.textContent = userGuess < randomNumber ? "Try a higher number." : "Try a lower number.";
+            }
+
+            guessField.value = '';
+            guessField.focus();
+        }
+
+        function endGame(msg, color) {
+            mainFeedback.textContent = msg;
+            mainFeedback.style.color = color;
+            proximityHint.textContent = "";
+            directionalHint.textContent = "";
+            guessField.disabled = true;
+            checkBtn.disabled = true;
+
+            const resetBtn = document.createElement('button');
+            resetBtn.textContent = "Play Again";
+            resetBtn.className = "reset-btn";
+            resetBtn.onclick = () => location.reload();
+            resetArea.appendChild(resetBtn);
+        }
+
+        checkBtn.addEventListener('click', checkGuess);
+        
+        // Allow pressing "Enter" to submit
+        guessField.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkGuess();
+        });
+    </script>
+</body>
+</html>
